@@ -181,4 +181,11 @@ Este projeto está licenciado sob a licença MIT - veja o arquivo [LICENSE](LICE
 - ✅ Consultar contato
 - ✅ Criar contato
 - ✅ Atualizar contato
-- ✅ Listar contatos
+
+### v1.0.1
+- Build fix
+
+### v1.0.2
+- ✅ Registrar evento
+- ✅ Listar contatos de uma segmentação
+- Captura das mensagens de erro
