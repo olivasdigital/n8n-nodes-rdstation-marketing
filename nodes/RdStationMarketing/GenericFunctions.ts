@@ -4,6 +4,7 @@ import {
 	ILoadOptionsFunctions,
 	IWebhookFunctions,
 	INodePropertyOptions,
+	JsonObject,
 	IHttpRequestOptions,
 	IHttpRequestMethods,
 	NodeApiError,
@@ -38,19 +39,8 @@ export async function rdStationApiRequest(
 			);
 		}
 		throw new Error('HTTP request helper not available');
-	} catch (error: unknown) {
-		let errorMessage = 'Unknown error occurred';
-		let errorDescription = 'An unknown error occurred during the API request';
-		
-		if (error instanceof Error) {
-			errorMessage = error.message;
-			errorDescription = error.message;
-		}
-		
-		throw new NodeApiError(this.getNode(), {
-			message: errorMessage,
-			description: errorDescription,
-		} as any);
+	} catch (error) {
+		throw new NodeApiError(this.getNode(), error as JsonObject);
 	}
 }
 
