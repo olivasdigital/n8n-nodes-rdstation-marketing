@@ -1,6 +1,7 @@
 import {
 	IExecuteFunctions,
 	ILoadOptionsFunctions,
+	IDataObject,
 	INodeExecutionData,
 	INodePropertyOptions,
 	INodeType,
@@ -12,9 +13,12 @@ import {
 import {
 	rdStationApiRequest,
 	rdStationApiRequestAllItems,
-	keysToSnakeCase,
 	sortOptionParameters,
+	validateEmail,
+	validateUUID,
+	normalizeTags,
 	prepareLeadData,
+	keysToSnakeCase,
 } from './GenericFunctions';
 
 export class RdStationMarketing implements INodeType {
@@ -25,7 +29,7 @@ export class RdStationMarketing implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Consume RD Station Marketing API',
+		description: 'Integração com RD Station Marketing API',
 		defaults: {
 			name: 'RD Station Marketing',
 		},
@@ -51,6 +55,10 @@ export class RdStationMarketing implements INodeType {
 					{
 						name: 'Event',
 						value: 'event',
+					},
+					{
+						name: 'Segmentation',
+						value: 'segmentation',
 					},
 					/* Under development
 					{
@@ -94,12 +102,6 @@ export class RdStationMarketing implements INodeType {
 						description: 'Get a contact',
 						action: 'Get a contact',
 					},
-					{
-						name: 'Get Many',
-						value: 'getAll',
-						description: 'Get many contacts',
-						action: 'Get many contacts',
-					},
 				],
 				default: 'create',
 			},
@@ -122,6 +124,32 @@ export class RdStationMarketing implements INodeType {
 					},
 				],
 				default: 'conversion',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['segmentation'],
+					},
+				},
+				options: [
+					{
+						name: 'List',
+						value: 'list',
+						description: 'Query segmentation lists',
+						action: 'List segmentations',
+					},
+					{
+						name: 'Contacts',
+						value: 'contacts',
+						description: 'List contacts from a segmentation',
+						action: 'List contacts from a segmentation',
+					},
+				],
+				default: 'list',
 			},
 			// Event fields
 			{
@@ -234,7 +262,7 @@ export class RdStationMarketing implements INodeType {
 				description: 'Unique contact UUID',
 			},
 			{
-				displayName: 'Sgmentation Name or ID',
+				displayName: 'Segmentation Name or ID',
 				name: 'segmentation_id',
 				type: 'options',
 				typeOptions: {
@@ -246,8 +274,8 @@ export class RdStationMarketing implements INodeType {
 				required: true,
 				displayOptions: {
 					show: {
-						resource: ['contact'],
-						operation: ['getAll'],
+						resource: ['segmentation'],
+						operation: ['contacts'],
 					},
 				},
 			},
@@ -406,8 +434,8 @@ export class RdStationMarketing implements INodeType {
 				type: 'boolean',
 				displayOptions: {
 					show: {
-						resource: ['contact'],
-						operation: ['getAll'],
+						resource: ['segmentation'],
+						operation: ['contacts'],
 					},
 				},
 				default: false,
@@ -419,8 +447,8 @@ export class RdStationMarketing implements INodeType {
 				type: 'number',
 				displayOptions: {
 					show: {
-						resource: ['contact'],
-						operation: ['getAll'],
+						resource: ['segmentation'],
+						operation: ['contacts'],
 						returnAll: [false],
 					},
 				},
@@ -455,7 +483,13 @@ export class RdStationMarketing implements INodeType {
 			// List segmentations to list contacts
 			async getSegmentationOptions(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const returnData: INodePropertyOptions[] = [];
-				const { segmentations } = await rdStationApiRequest.call(this, 'GET', '/platform/segmentations', {}, {}, { headers: { 'Accept': 'application/json' } });
+				const { segmentations } = await rdStationApiRequest.call(
+					this,
+					'GET',
+					'/platform/segmentations',
+					{},
+					{},
+				);
 				for (const segmentation of segmentations) {
 					if (segmentation.standard)
 						segmentation.name += " (standard)";
@@ -473,125 +507,198 @@ export class RdStationMarketing implements INodeType {
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
-		const length = items.length;
 		
-		const resource = this.getNodeParameter('resource', 0);
-		const operation = this.getNodeParameter('operation', 0);
+		const resource = this.getNodeParameter('resource', 0) as string;
+		const operation = this.getNodeParameter('operation', 0) as string;
 
-		for (let i = 0; i < length; i++) {
+		// Processa cada item
+		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
 			try {
 				if (resource === 'contact') {
-					// ----------------------------------
-					//         CONTACT OPERATIONS
-					// ----------------------------------
 					if (operation === 'create') {
 						// ----------------------------------
 						//         contact:create
 						// ----------------------------------
-						const email = this.getNodeParameter('email', i) as string;
-						const additionalFields = this.getNodeParameter('additionalFields', i) as any;
+						const email = this.getNodeParameter('email', itemIndex) as string;
 
-						const body: any = {
-							email,
-							...additionalFields,
+						// VALIDAÇÃO: Valida email antes de enviar
+						if (!validateEmail(email)) {
+							throw new NodeOperationError(
+								this.getNode(),
+								`Email inválido: '${email}'. Use um formato como usuario@exemplo.com`,
+								{ itemIndex },
+							);
+						}
+
+						// Monta corpo da requisição
+						const body: IDataObject = {
+							email: email.toLowerCase().trim(),
 						};
 
+						// Adiciona campos opcionais
+						const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
+						const preparedFields = prepareLeadData({ ...additionalFields });
+
+						Object.assign(body, preparedFields);
+
+						if (body.tags) {
+							body.tags = normalizeTags(body.tags as string[] | string);
+						}
+
+						// Faz a requisição com tratamento de erro completo
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'POST',
 							'/platform/contacts',
-							keysToSnakeCase(prepareLeadData(body)),
+							body,
 						);
 
 						returnData.push({
 							json: responseData,
-							pairedItem: { item: i },
+							pairedItem: { item: itemIndex },
 						});
+
 					} else if (operation === 'update') {
 						// ----------------------------------
 						//         contact:update
 						// ----------------------------------
-						const identifier = this.getNodeParameter('identifier', i) as | 'uuid' | 'email';
-						const email = this.getNodeParameter('email', i) as string;
-						const additionalFields = this.getNodeParameter('additionalFields', i) as any;
+						const identifier = this.getNodeParameter('identifier', itemIndex) as string;
+						const identifierValue =
+							identifier === 'email'
+								? (this.getNodeParameter('email', itemIndex) as string)
+								: (this.getNodeParameter('uuid', itemIndex) as string);
 
-						const body: any = {
-							...additionalFields,
-						};
-						var identifier_value = "" as string;
-
+						// VALIDAÇÃO: Valida identificador
 						if (identifier === 'email') {
-							identifier_value = this.getNodeParameter('email', i) as string;
-							if (!identifier_value) {
-								throw new NodeOperationError(this.getNode(), 'Email is required to update a contact by email');
+							if (!validateEmail(identifierValue)) {
+								throw new NodeOperationError(
+									this.getNode(),
+									`Email inválido: '${identifierValue}'`,
+									{ itemIndex },
+								);
 							}
-						}
-						else if (identifier === 'uuid') {
-							identifier_value = this.getNodeParameter('uuid', i) as string;
-							if (!identifier_value) {
-								throw new NodeOperationError(this.getNode(), 'UUID is required to update a contact by UUID');
-							}
-							if (email) {
-								body.email = email; // Email is optional when updating by UUID
+						} else if (identifier === 'uuid') {
+							if (!validateUUID(identifierValue)) {
+								throw new NodeOperationError(
+									this.getNode(),
+									`UUID inválido: '${identifierValue}'. Exemplo: 12345678-1234-4123-8123-123456789012`,
+									{ itemIndex },
+								);
 							}
 						}
 
+						// Monta corpo da atualização
+						const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
+						const body: IDataObject = prepareLeadData({ ...additionalFields });
+						const identifierEmail = this.getNodeParameter('email', itemIndex, '') as string;
+
+						if (identifier === 'uuid' && identifierEmail) {
+							body.email = identifierEmail.toLowerCase().trim();
+						}
+
+						if (body.tags) {
+							body.tags = normalizeTags(body.tags as string[] | string);
+						}
+
+						const formattedIdentifierValue =
+							identifier === 'email' ? identifierValue.toLowerCase().trim() : identifierValue;
+
+						// Faz a requisição com tratamento de erro completo
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'PATCH',
-							`/platform/contacts/${identifier}:${identifier_value}`,
-							keysToSnakeCase(prepareLeadData(body)),
+							`/platform/contacts/${identifier}:${formattedIdentifierValue}`,
+							body,
 						);
-						delete responseData?.links;
 
 						returnData.push({
 							json: responseData,
-							pairedItem: { item: i },
+							pairedItem: { item: itemIndex },
 						});
+
 					} else if (operation === 'get') {
 						// ----------------------------------
 						//         contact:get
 						// ----------------------------------
-						const identifier = this.getNodeParameter('identifier', i) as | 'uuid' | 'email';
-						var identifier_value = "" as string;
+						const identifier = this.getNodeParameter('identifier', itemIndex) as string;
+						const identifierValue =
+							identifier === 'email'
+								? (this.getNodeParameter('email', itemIndex) as string)
+								: (this.getNodeParameter('uuid', itemIndex) as string);
 
-						if (identifier === 'email') {
-							identifier_value = this.getNodeParameter('email', i) as string;
-							if (!identifier_value) {
-								throw new NodeOperationError(this.getNode(), 'Email is required to get a contact by email');
-							}
-						}
-						else if (identifier === 'uuid') {
-							identifier_value = this.getNodeParameter('uuid', i) as string;
-							if (!identifier_value) {
-								throw new NodeOperationError(this.getNode(),'UUID is required to get a contact by UUID');
-							}
+						// VALIDAÇÃO: Valida identificador
+						if (identifier === 'email' && !validateEmail(identifierValue)) {
+							throw new NodeOperationError(
+								this.getNode(),
+								`Email inválido: '${identifierValue}'`,
+								{ itemIndex },
+							);
 						}
 
+						if (identifier === 'uuid' && !validateUUID(identifierValue)) {
+							throw new NodeOperationError(
+								this.getNode(),
+								`UUID inválido: '${identifierValue}'`,
+								{ itemIndex },
+							);
+						}
+
+						const formattedIdentifierValue =
+							identifier === 'email' ? identifierValue.toLowerCase().trim() : identifierValue;
+
+						// Faz a requisição
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'GET',
-							`/platform/contacts/${identifier}:${identifier_value}`,
+							`/platform/contacts/${identifier}:${formattedIdentifierValue}`,
 						);
-						delete responseData?.links;
 
 						returnData.push({
 							json: responseData,
-							pairedItem: { item: i },
+							pairedItem: { item: itemIndex },
 						});
-					} else if (operation === 'getAll') {
+					}
+				} else if (resource === 'segmentation') {
+					if (operation === 'list') {
 						// ----------------------------------
-						//         contact:getAll
+						//         segmentation:list
 						// ----------------------------------
-						const returnAll = this.getNodeParameter('returnAll', i);
-						const page_size = this.getNodeParameter('limit', i, 100) as number;
-						const segmentation_id = this.getNodeParameter('segmentation_id', i) as number;
+						let responseData;
+						responseData = await rdStationApiRequestAllItems.call(
+							this,
+							'GET',
+							`/platform/segmentations/`,
+						);
+
+						if (responseData[0]?.segmentations)
+								responseData = responseData[0].segmentations;
+
+						if (Array.isArray(responseData)) {
+							responseData.forEach((segmentations: any) => {
+								returnData.push({
+									json: segmentations,
+									pairedItem: { item: itemIndex },
+								});
+							});
+						} else {
+							returnData.push({
+								json: responseData,
+								pairedItem: { item: itemIndex },
+							});
+						}
+
+					} else if ( operation === 'contacts') {
+						// ----------------------------------
+						//         segmentation:contacts
+						// ----------------------------------
+						const returnAll = this.getNodeParameter('returnAll', itemIndex);
+						const page_size = this.getNodeParameter('limit', itemIndex, 100) as number;
+						const segmentation_id = this.getNodeParameter('segmentation_id', itemIndex) as number;
 
 						let responseData;
 						if (returnAll) {
 							responseData = await rdStationApiRequestAllItems.call(
 								this,
-								'contacts',
 								'GET',
 								`/platform/segmentations/${segmentation_id}/contacts`,
 							);
@@ -611,13 +718,13 @@ export class RdStationMarketing implements INodeType {
 							responseData.forEach((contact: any) => {
 								returnData.push({
 									json: contact,
-									pairedItem: { item: i },
+									pairedItem: { item: itemIndex },
 								});
 							});
 						} else {
 							returnData.push({
-								json: responseData,
-								pairedItem: { item: i },
+								json: responseData as any,
+								pairedItem: { item: itemIndex },
 							});
 						}
 					}
@@ -629,10 +736,9 @@ export class RdStationMarketing implements INodeType {
 						// ----------------------------------
 						//         event:conversion
 						// ----------------------------------
-						const email = this.getNodeParameter('email', i) as string;
-						const conversion_identifier = this.getNodeParameter('conversion_identifier', i) as string;
-						const additionalFields = this.getNodeParameter('additionalFields', i) as any;
-						const event_type = "conversion";
+						const email = this.getNodeParameter('email', itemIndex) as string;
+						const conversion_identifier = this.getNodeParameter('conversion_identifier', itemIndex) as string;
+						const additionalFields = this.getNodeParameter('additionalFields', itemIndex) as any;
 						const payload: any = {
 								email: email,
 									conversion_identifier: conversion_identifier,
@@ -640,7 +746,7 @@ export class RdStationMarketing implements INodeType {
 							};
 
 						const body = {
-							event_type: event_type.toUpperCase(),
+							event_type: operation.toUpperCase(),
 							event_family: "CDP",
 							payload: payload,
 						};
@@ -650,25 +756,31 @@ export class RdStationMarketing implements INodeType {
 							'POST',
 							'/platform/events',
 							keysToSnakeCase(prepareLeadData(body)),
-							{ event_type: event_type },
+							{ event_type: operation },
 						);
 
 						returnData.push({
 							json: responseData,
-							pairedItem: { item: i },
+							pairedItem: { item: itemIndex },
 						});
 					}
 				}
-			} catch (error: unknown) {
+
+
+			} catch (error) {
+				// Se "Continue On Fail" estiver ativado, adiciona o erro ao output
 				if (this.continueOnFail()) {
 					returnData.push({
 						json: {
-							error: error instanceof Error ? error.message : 'Unknown error',
+							error: error.message || '' + error.errorType || '(UNKNOWN_ERROR)',
 						},
-						pairedItem: { item: i },
+						error: error,
+						pairedItem: { item: itemIndex },
 					});
 					continue;
 				}
+
+				// Caso contrário, lança o erro para interromper a execução
 				throw error;
 			}
 		}
