@@ -10,7 +10,7 @@ JsonObject,
 import { NodeApiError } from 'n8n-workflow';
 
 /**
- * Interface para erros da API RD Station
+ * Interface for RD Station API errors
  */
 interface RDStationError {
 	error_type?: string;
@@ -24,38 +24,38 @@ interface RDStationErrorResponse {
 }
 
 /**
- * Formata as mensagens de erro da API RD Station de forma legível
+ * Formats RD Station API error messages into readable text
  */
 function formatRDStationError(errorData: RDStationErrorResponse, httpCode?: string): string {
 	const messages: string[] = [];
 
 	if (!errorData.errors) {
-		return 'Ocorreu um erro desconhecido na API do RD Station';
+		return 'An unknown error occurred in the RD Station API';
 	}
 
-	// Caso 1: Array de erros (ex: erro de autenticação)
+	// Case 1: Array of errors (e.g. authentication error)
 	if (Array.isArray(errorData.errors)) {
 		errorData.errors.forEach((error: RDStationError) => {
 			if (error.error_type && error.error_message) {
 				messages.push(`[${error.error_type}] ${error.error_message}`);
 				if (error.path) {
-					messages.push(`  Campo: ${error.path}`);
+					messages.push(`  Field: ${error.path}`);
 				}
 			}
 		});
 	}
-	// Caso 2: Objeto de erro simples (ex: 404, 415)
+	// Case 2: Simple error object (e.g. 404, 415)
 	else if (errorData.errors.error_type && errorData.errors.error_message) {
 		const error = errorData.errors as RDStationError;
 		messages.push(`[${error.error_type}] ${error.error_message}`);
 	}
-	// Caso 3: Erros de validação por campo (ex: email inválido, nome vazio)
+	// Case 3: Field-level validation errors (e.g. invalid email, empty name)
 	else if (typeof errorData.errors === 'object') {
 		Object.entries(errorData.errors).forEach(([field, fieldErrors]) => {
 			if (Array.isArray(fieldErrors)) {
 				fieldErrors.forEach((error: RDStationError) => {
 					if (error.error_type && error.error_message) {
-						messages.push(`Campo "${field}": [${error.error_type}] ${error.error_message}`);
+						messages.push(`Field "${field}": [${error.error_type}] ${error.error_message}`);
 					}
 				});
 			}
@@ -63,7 +63,7 @@ function formatRDStationError(errorData: RDStationErrorResponse, httpCode?: stri
 	}
 
 	if (messages.length === 0) {
-		messages.push(`Erro HTTP ${httpCode || 'desconhecido'}`);
+		messages.push(`HTTP Error ${httpCode || 'unknown'}`);
 		messages.push(JSON.stringify(errorData.errors, null, 2));
 	}
 
@@ -71,43 +71,43 @@ function formatRDStationError(errorData: RDStationErrorResponse, httpCode?: stri
 }
 
 /**
- * Gera descrições amigáveis baseadas no código HTTP e tipo de erro
+ * Generates friendly descriptions based on HTTP code and error type
  */
 function getErrorDescription(httpCode: string, errorType?: string): string {
 	const descriptions: { [key: string]: string } = {
-		'400': 'A requisição enviada está malformada ou contém dados inválidos. Verifique os parâmetros enviados.',
-		'401': 'Não autorizado. Verifique suas credenciais OAuth2 e tente reconectar sua conta.',
-		'403': 'Acesso negado. Sua conta pode não ter permissão para esta operação.',
-		'404': 'O recurso solicitado não foi encontrado no RD Station.',
-		'415': 'Tipo de conteúdo não suportado. Verifique se está enviando JSON válido.',
-		'422': 'Os dados enviados não puderam ser processados. Verifique o formato dos campos.',
-		'429': 'Limite de requisições excedido. Aguarde alguns minutos antes de tentar novamente.',
-		'500': 'Erro interno do servidor RD Station. Tente novamente mais tarde.',
+		'400': 'The request is malformed or contains invalid data. Check the parameters sent.',
+		'401': 'Unauthorized. Check your OAuth2 credentials and try reconnecting your account.',
+		'403': 'Access denied. Your account may not have permission for this operation.',
+		'404': 'The requested resource was not found in RD Station.',
+		'415': 'Unsupported content type. Make sure you are sending valid JSON.',
+		'422': 'The data sent could not be processed. Check the field formats.',
+		'429': 'Request limit exceeded. Wait a few minutes before trying again.',
+		'500': 'Internal RD Station server error. Please try again later.',
 	};
 
-	// Descrições específicas por tipo de erro
+	// Descriptions specific to error type
 	const specificDescriptions: { [key: string]: string } = {
-		'UNAUTHORIZED': 'Token de acesso inválido ou expirado. Reconecte sua conta nas credenciais.',
-		'INVALID_REFRESH_TOKEN': 'O refresh token está inválido ou foi revogado. Você precisa reconectar sua conta.',
-		'EXPIRED_CODE_GRANT': 'O código de autorização expirou. Inicie o processo de autenticação novamente.',
-		'UNABLE_TO_LOAD_CDP_SCHEMA': 'A API Key pertence ao RD Station CRM, não ao RD Station Marketing. Verifique suas credenciais.',
-		'RESOURCE_NOT_FOUND': 'O contato ou recurso solicitado não existe no RD Station.',
-		'EMAIL_ALREADY_IN_USE': 'Este email já está cadastrado. Use o método de atualização (PATCH) ao invés de criar.',
-		'RATE_LIMIT_EXCEDDED': 'Você excedeu o limite de requisições permitido. Aguarde antes de fazer novas chamadas.',
-		'VALUES_MUST_BE_LOWERCASE': 'Tags devem conter apenas letras minúsculas.',
-		'INVALID_FIELDS': 'Você está tentando modificar campos que não existem ou são somente leitura.',
-		'CONFLICTING_FIELD': 'O campo usado para identificar o contato não pode estar no corpo da requisição.',
+		'UNAUTHORIZED': 'Invalid or expired access token. Reconnect your account in the credentials.',
+		'INVALID_REFRESH_TOKEN': 'The refresh token is invalid or has been revoked. You need to reconnect your account.',
+		'EXPIRED_CODE_GRANT': 'The authorization code has expired. Start the authentication process again.',
+		'UNABLE_TO_LOAD_CDP_SCHEMA': 'The API Key belongs to RD Station CRM, not RD Station Marketing. Check your credentials.',
+		'RESOURCE_NOT_FOUND': 'The requested contact or resource does not exist in RD Station.',
+		'EMAIL_ALREADY_IN_USE': 'This email is already registered. Use the update method (PATCH) instead of create.',
+		'RATE_LIMIT_EXCEDDED': 'You have exceeded the allowed request limit. Wait before making new calls.',
+		'VALUES_MUST_BE_LOWERCASE': 'Tags must contain only lowercase letters.',
+		'INVALID_FIELDS': 'You are trying to modify fields that do not exist or are read-only.',
+		'CONFLICTING_FIELD': 'The field used to identify the contact cannot be included in the request body.',
 	};
 
 	if (errorType && specificDescriptions[errorType]) {
 		return specificDescriptions[errorType];
 	}
 
-	return descriptions[httpCode] || 'Ocorreu um erro ao se comunicar com a API do RD Station.';
+	return descriptions[httpCode] || 'An error occurred while communicating with the RD Station API.';
 }
 
 /**
- * Faz requisições HTTP para a API do RD Station com tratamento completo de erros
+ * Makes HTTP requests to the RD Station API with full error handling
  */
 export async function rdStationApiRequest(
 	this: IExecuteFunctions | ILoadOptionsFunctions,
@@ -126,20 +126,20 @@ export async function rdStationApiRequest(
 	};
 
 	try {
-		return await this.helpers.requestWithAuthentication.call(
+		return await this.helpers.httpRequestWithAuthentication.call(
 			this,
 			'rdStationMarketingOAuth2Api',
 			options,
 		);
 	} catch (error: any) {
-		// Extrai informações do erro
+		// Extract error information
 		const httpCode = error.httpCode || error.statusCode || error.response?.status?.toString();
 		const errorBody = error.response?.body || error.body || {};
-		
-		// Formata a mensagem de erro detalhada
+
+		// Format detailed error message
 		const errorMessage = formatRDStationError(errorBody, httpCode);
-		
-		// Obtém o tipo de erro principal (se existir)
+
+		// Get the main error type (if any)
 		let mainErrorType: string | undefined;
 		if (errorBody.errors) {
 			if (Array.isArray(errorBody.errors) && errorBody.errors.length > 0) {
@@ -149,17 +149,17 @@ export async function rdStationApiRequest(
 			}
 		}
 
-		// Gera descrição amigável
+		// Generate friendly description
 		const description = getErrorDescription(httpCode, mainErrorType);
 
-		// Prepara opções do erro com informações completas
+		// Prepare error options with full details
 		const errorOptions = {
-			message: `Erro na API RD Station (${httpCode}): ${mainErrorType || 'Erro desconhecido'}`,
-			description: `${description}\n\nDetalhes:\n${errorMessage}`,
+			message: `RD Station API Error (${httpCode}): ${mainErrorType || 'Unknown error'}`,
+			description: `${description}\n\nDetails:\n${errorMessage}`,
 			httpCode,
 		};
 
-		// Adiciona dados brutos do erro para debug (se disponível)
+		// Attach raw error data for debugging (if available)
 		const errorData: JsonObject = {
 			...error,
 			rdStationError: errorBody,
@@ -172,7 +172,7 @@ export async function rdStationApiRequest(
 }
 
 /**
- * Faz múltiplas requisições para paginar resultados
+ * Makes multiple requests to paginate through results
  */
 export async function rdStationApiRequestAllItems(
 	this: IExecuteFunctions,
@@ -183,13 +183,13 @@ export async function rdStationApiRequestAllItems(
 ): Promise<any[]> {
 	const returnData: any[] = [];
 	let responseData;
-	
+
 	qs.page = 1;
-	qs.page_size = 100; // Tamanho máximo por página
+	qs.page_size = 100; // Maximum page size
 
 	do {
 		responseData = await rdStationApiRequest.call(this, method, endpoint, body, qs);
-		
+
 		if (responseData.contacts) {
 			returnData.push(...responseData.contacts);
 		} else if (Array.isArray(responseData)) {
@@ -198,7 +198,7 @@ export async function rdStationApiRequestAllItems(
 			returnData.push(responseData);
 		}
 
-		// Verifica se há mais páginas
+		// Check if there are more pages
 		if (responseData.contacts && responseData.contacts.length === qs.page_size) {
 			qs.page = (qs.page as number) + 1;
 		} else {
@@ -210,7 +210,7 @@ export async function rdStationApiRequestAllItems(
 }
 
 /**
- * Valida email antes de fazer requisição
+ * Validates email before making a request
  */
 export function validateEmail(email: string): boolean {
 	const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -218,7 +218,7 @@ export function validateEmail(email: string): boolean {
 }
 
 /**
- * Valida UUID v4
+ * Validates UUID v4
  */
 export function validateUUID(uuid: string): boolean {
 	const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -226,18 +226,18 @@ export function validateUUID(uuid: string): boolean {
 }
 
 /**
- * Normaliza tags (converte para minúsculas e remove duplicatas)
+ * Normalizes tags (converts to lowercase and removes duplicates)
  */
 export function normalizeTags(tags: string | string[]): string[] {
 	let tagArray: string[];
-	
+
 	if (typeof tags === 'string') {
 		tagArray = tags.split(',').map(tag => tag.trim());
 	} else {
 		tagArray = tags;
 	}
 
-	// Converte para minúsculas e remove duplicatas
+	// Convert to lowercase and remove duplicates
 	return [...new Set(tagArray.map(tag => tag.toLowerCase()))];
 }
 
@@ -255,11 +255,11 @@ export function keysToSnakeCase(obj: any): any {
 	if (obj === null || typeof obj !== 'object') {
 		return obj;
 	}
-	
+
 	if (Array.isArray(obj)) {
 		return obj.map(keysToSnakeCase);
 	}
-	
+
 	const result: any = {};
 	for (const key in obj) {
 		if (obj.hasOwnProperty(key)) {
@@ -267,7 +267,7 @@ export function keysToSnakeCase(obj: any): any {
 			result[snakeKey] = keysToSnakeCase(obj[key]);
 		}
 	}
-	
+
 	return result;
 }
 
@@ -276,7 +276,7 @@ export function processWebhookData(data: any): any {
 		return data;
 	}
 
-	// Processa os dados do webhook do RD Station
+	// Processes RD Station webhook data
 	if (data.leads && Array.isArray(data.leads)) {
 		return data.leads.map((lead: any) => ({
 			id: lead.id,
@@ -299,7 +299,7 @@ export function prepareLeadData(obj: any): any {
 	if (obj === null || typeof obj !== 'object') {
 		return obj;
 	}
-	
+
 	// Tag fields, split comma-separated tags into an array
 	if (obj.tags) {
 		obj.tags = obj.tags.split(',').map((tag: string) => tag.trim());
@@ -313,13 +313,13 @@ export function prepareLeadData(obj: any): any {
 	// Prepare custom fields
 	if ( obj.customFields && obj.customFields.field && Array.isArray(obj.customFields.field) ) {
 		obj.customFields.field.forEach((item: any) => {
-			if (!item.name.startsWith('cf_')) 
+			if (!item.name.startsWith('cf_'))
 				item.name = 'cf_' + item.name; // Ensure custom fields start with 'cf_'
 			obj[item.name] = item.value;
 		});
 		delete obj.customFields;
 	}
-	
+
 	return obj;
 }
 

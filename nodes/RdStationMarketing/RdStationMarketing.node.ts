@@ -29,7 +29,7 @@ export class RdStationMarketing implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Integração com RD Station Marketing API',
+		description: 'Interact with the RD Station Marketing API',
 		defaults: {
 			name: 'RD Station Marketing',
 		},
@@ -119,7 +119,7 @@ export class RdStationMarketing implements INodeType {
 					{
 						name: 'Standard Conversion',
 						value: 'conversion',
-						description: 'Registar a standard conversion event',
+						description: 'Register a standard conversion event',
 						action: 'Standard conversion',
 					},
 				],
@@ -511,7 +511,7 @@ export class RdStationMarketing implements INodeType {
 		const resource = this.getNodeParameter('resource', 0) as string;
 		const operation = this.getNodeParameter('operation', 0) as string;
 
-		// Processa cada item
+		// Process each item
 		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
 			try {
 				if (resource === 'contact') {
@@ -521,21 +521,18 @@ export class RdStationMarketing implements INodeType {
 						// ----------------------------------
 						const email = this.getNodeParameter('email', itemIndex) as string;
 
-						// VALIDAÇÃO: Valida email antes de enviar
 						if (!validateEmail(email)) {
 							throw new NodeOperationError(
 								this.getNode(),
-								`Email inválido: '${email}'. Use um formato como usuario@exemplo.com`,
+								`Invalid email: '${email}'. Use a format like user@example.com`,
 								{ itemIndex },
 							);
 						}
 
-						// Monta corpo da requisição
 						const body: IDataObject = {
 							email: email.toLowerCase().trim(),
 						};
 
-						// Adiciona campos opcionais
 						const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
 						const preparedFields = prepareLeadData({ ...additionalFields });
 
@@ -545,7 +542,6 @@ export class RdStationMarketing implements INodeType {
 							body.tags = normalizeTags(body.tags as string[] | string);
 						}
 
-						// Faz a requisição com tratamento de erro completo
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'POST',
@@ -568,12 +564,11 @@ export class RdStationMarketing implements INodeType {
 								? (this.getNodeParameter('email', itemIndex) as string)
 								: (this.getNodeParameter('uuid', itemIndex) as string);
 
-						// VALIDAÇÃO: Valida identificador
 						if (identifier === 'email') {
 							if (!validateEmail(identifierValue)) {
 								throw new NodeOperationError(
 									this.getNode(),
-									`Email inválido: '${identifierValue}'`,
+									`Invalid email: '${identifierValue}'`,
 									{ itemIndex },
 								);
 							}
@@ -581,13 +576,12 @@ export class RdStationMarketing implements INodeType {
 							if (!validateUUID(identifierValue)) {
 								throw new NodeOperationError(
 									this.getNode(),
-									`UUID inválido: '${identifierValue}'. Exemplo: 12345678-1234-4123-8123-123456789012`,
+									`Invalid UUID: '${identifierValue}'. Example: 12345678-1234-4123-8123-123456789012`,
 									{ itemIndex },
 								);
 							}
 						}
 
-						// Monta corpo da atualização
 						const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
 						const body: IDataObject = prepareLeadData({ ...additionalFields });
 						const identifierEmail = this.getNodeParameter('email', itemIndex, '') as string;
@@ -603,7 +597,6 @@ export class RdStationMarketing implements INodeType {
 						const formattedIdentifierValue =
 							identifier === 'email' ? identifierValue.toLowerCase().trim() : identifierValue;
 
-						// Faz a requisição com tratamento de erro completo
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'PATCH',
@@ -626,11 +619,10 @@ export class RdStationMarketing implements INodeType {
 								? (this.getNodeParameter('email', itemIndex) as string)
 								: (this.getNodeParameter('uuid', itemIndex) as string);
 
-						// VALIDAÇÃO: Valida identificador
 						if (identifier === 'email' && !validateEmail(identifierValue)) {
 							throw new NodeOperationError(
 								this.getNode(),
-								`Email inválido: '${identifierValue}'`,
+								`Invalid email: '${identifierValue}'`,
 								{ itemIndex },
 							);
 						}
@@ -638,7 +630,7 @@ export class RdStationMarketing implements INodeType {
 						if (identifier === 'uuid' && !validateUUID(identifierValue)) {
 							throw new NodeOperationError(
 								this.getNode(),
-								`UUID inválido: '${identifierValue}'`,
+								`Invalid UUID: '${identifierValue}'`,
 								{ itemIndex },
 							);
 						}
@@ -646,7 +638,6 @@ export class RdStationMarketing implements INodeType {
 						const formattedIdentifierValue =
 							identifier === 'email' ? identifierValue.toLowerCase().trim() : identifierValue;
 
-						// Faz a requisição
 						const responseData = await rdStationApiRequest.call(
 							this,
 							'GET',
@@ -768,7 +759,6 @@ export class RdStationMarketing implements INodeType {
 
 
 			} catch (error) {
-				// Se "Continue On Fail" estiver ativado, adiciona o erro ao output
 				if (this.continueOnFail()) {
 					returnData.push({
 						json: {
@@ -780,7 +770,6 @@ export class RdStationMarketing implements INodeType {
 					continue;
 				}
 
-				// Caso contrário, lança o erro para interromper a execução
 				throw error;
 			}
 		}

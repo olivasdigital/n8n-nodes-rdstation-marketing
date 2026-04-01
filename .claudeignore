@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Locks and logs
+package-lock.json
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# n8n boilerplate (not relevant to this project)
+SAMPLE.md

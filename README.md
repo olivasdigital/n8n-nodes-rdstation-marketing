@@ -2,19 +2,18 @@
 
 # RD Station Marketing community node for n8n
 
-Este é um community node para n8n que permite integração com a API do RD Station Marketing.
+This is a community node for n8n that enables integration with the RD Station Marketing API.
 
-## Funcionalidades
+## Features
 
-- **Autenticação OAuth2** completa com refresh token automático
-- **Gestão de Contatos**: Criar, atualizar, buscar e listar contatos
-- **Eventos**: Criar eventos de conversão e personalizados
-- **Tratamento de Erros**: Mensagens claras e tratamento robusto de erros
-- **Validação**: Validação automática de dados de entrada
+- **OAuth2 Authentication** with automatic token refresh
+- **Contact Management**: Create, update, and retrieve contacts
+- **Events**: Register standard conversion events
+- **Segmentations**: List segmentations and their contacts
+- **Error Handling**: Clear messages and robust error handling
+- **Validation**: Automatic input data validation
 
-## Instalação
-
-Para instalar este community node, siga os passos abaixo:
+## Installation
 
 ### Via npm
 
@@ -24,109 +23,104 @@ npm install n8n-nodes-rdstation-marketing
 
 ### Via n8n Community Nodes
 
-1. Acesse suas configurações do n8n
-2. Navegue até "Community Nodes"
-3. Instale `n8n-nodes-rdstation-marketing`
+1. Open your n8n settings
+2. Navigate to "Community Nodes"
+3. Install `n8n-nodes-rdstation-marketing`
 
-## Configuração
+## Configuration
 
-### 1. Criar Aplicativo no RD Station
+### 1. Create an Application in RD Station
 
-1. Acesse [RD Station App Store](https://appstore.rdstation.com/pt-BR/publisher)
-2. Crie um novo aplicativo
-3. Configure as URLs de callback:
-   - Para desenvolvimento: `http://localhost:5678/rest/oauth2-credential/callback`
-   - Para produção: `https://your-n8n-domain.com/rest/oauth2-credential/callback`
-4. Anote o `Client ID` e `Client Secret`
+1. Go to the [RD Station App Store](https://appstore.rdstation.com/pt-BR/publisher)
+2. Create a new application
+3. Configure the callback URLs:
+   - For development: `http://localhost:5678/rest/oauth2-credential/callback`
+   - For production: `https://your-n8n-domain.com/rest/oauth2-credential/callback`
+4. Copy the `Client ID` and `Client Secret`
 
-### 2. Configurar Credenciais no n8n
+### 2. Configure Credentials in n8n
 
-1. No n8n, vá para "Credentials"
-2. Crie uma nova credencial "RD Station Marketing OAuth2 API"
-3. Insira o `Client ID` e `Client Secret` obtidos no passo anterior
-4. Clique em "Connect my account" e autorize o acesso
+1. In n8n, go to "Credentials"
+2. Create a new "RD Station Marketing OAuth2 API" credential
+3. Enter the `Client ID` and `Client Secret` from the previous step
+4. Click "Connect my account" and authorize access
 
-## Uso
+## Usage
 
-### Contatos
+### Contacts
 
-#### Criar ou Atualizar Contato
+#### Create or Update a Contact
 
 ```json
 {
-  "email": "contato@exemplo.com",
-  "name": "João Silva",
-  "job_title": "Desenvolvedor",
+  "email": "contact@example.com",
+  "name": "John Doe",
+  "job_title": "Developer",
   "mobile_phone": "+5511999999999",
   "city": "São Paulo",
   "state": "SP",
-  "country": "Brasil",
-  "tags": "lead,interessado,developer"
+  "country": "Brazil",
+  "tags": "lead,interested,developer"
 }
 ```
 
-#### Buscar Contato
+#### Retrieve a Contact
 
-- Por email: `contato@exemplo.com`
-- Por UUID: `12345678-1234-1234-1234-123456789012`
+- By email: `contact@example.com`
+- By UUID: `12345678-1234-1234-1234-123456789012`
 
-#### Listar Contatos
+#### List Contacts from a Segmentation
 
-- Opção para retornar todos os contatos ou limitar a quantidade
-- Paginação automática para grandes volumes
+- Option to return all contacts or limit the number of results
+- Automatic pagination for large volumes
 
-## Recursos
+## Resources
 
-### Contatos
-- ✅ Criar/Atualizar contato
-- ✅ Buscar contato por email
-- ✅ Buscar contato por UUID
-- ✅ Listar todos os contatos
-- 🔄 Tags (em desenvolvimento)
+### Contacts
+- ✅ Create contact
+- ✅ Update contact
+- ✅ Get contact by email
+- ✅ Get contact by UUID
 
-### Eventos
-- 🔄 Criar evento de conversão (em desenvolvimento)
-- 🔄 Criar evento personalizado (em desenvolvimento)
-- 🔄 Associar eventos a contatos (em desenvolvimento)
+### Events
+- ✅ Register standard conversion event
 
-### Leads
-- 🔄 Informações do funil (em desenvolvimento)
+### Segmentations
+- ✅ List segmentations
+- ✅ List contacts from a segmentation
 
-### Oportunidades
-- 🔄 Marcar como ganho/perdido (em desenvolvimento)
+## Error Handling
 
-## Tratamento de Erros
+The node includes robust error handling for the RD Station Marketing API:
 
-O node possui tratamento robusto de erros da API do RD Station Marketing:
+- **Validation Errors**: Clear messages about invalid data
+- **Authentication Errors**: Automatic token renewal
+- **Rate Limit Errors**: Information about API limits
+- **Connection Errors**: Network failure handling
 
-- **Erros de Validação**: Mensagens claras sobre dados inválidos
-- **Erros de Autenticação**: Renovação automática de tokens
-- **Erros de Rate Limit**: Informações sobre limites da API
-- **Erros de Conexão**: Tratamento de falhas de rede
+## Development
 
-## Desenvolvimento
-
-### Configurar Ambiente de Desenvolvimento
+### Set Up the Development Environment
 
 ```bash
-# Clonar o repositório
+# Clone the repository
 git clone https://github.com/olivasdigital/n8n-nodes-rdstation-marketing.git
 cd n8n-nodes-rdstation-marketing
 
-# Instalar dependências
+# Install dependencies
 npm install
 
-# Compilar
+# Build
 npm run build
 
-# Executar testes de lint
+# Run lint checks
 npm run lint
 
-# Corrigir problemas de lint automaticamente
+# Auto-fix lint issues
 npm run lintfix
 ```
 
-### Estrutura do Projeto
+### Project Structure
 
 ```
 ├── credentials/
@@ -136,56 +130,60 @@ npm run lintfix
 │       ├── RdStationMarketing.node.ts
 │       ├── GenericFunctions.ts
 │       └── rdstation.svg
-├── dist/                    # Gerado após build
+├── dist/                    # Generated after build
 ├── package.json
 ├── tsconfig.json
 └── README.md
 ```
 
-### Testando Localmente
+### Testing Locally
 
 ```bash
-# Link para teste local
+# Link for local testing
 npm link
 
-# No diretório do n8n
+# In the n8n directory
 npm link n8n-nodes-rdstation-marketing
 
-# Reiniciar o n8n
+# Restart n8n
 ```
 
-## Contribuindo
+## Contributing
 
-Contribuições são bem-vindas! Por favor:
+Contributions are welcome! Please:
 
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feat/nova-funcionalidade`)
-3. Commit suas mudanças (`git commit -am 'Adiciona nova funcionalidade'`)
-4. Push para a branch (`git push origin feat/nova-funcionalidade`)
-5. Abra um Pull Request
+1. Fork the project
+2. Create a branch for your feature (`git checkout -b feat/new-feature`)
+3. Commit your changes (`git commit -am 'Add new feature'`)
+4. Push to the branch (`git push origin feat/new-feature`)
+5. Open a Pull Request
 
-## Licença
+## License
 
-Este projeto está licenciado sob a licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-## Suporte
+## Support
 
-- 📖 [Documentação da API RD Station Marketing](https://developers.rdstation.com/reference/introducao-rdsm)
-- 🐛 [Reportar Issues](https://github.com/olivasdigital/n8n-nodes-rdstation-marketing/issues)
-- 💬 [Discussões](https://github.com/olivasdigital/n8n-nodes-rdstation-marketing/discussions)
+- 📖 [RD Station Marketing API Documentation](https://developers.rdstation.com/reference/introducao-rdsm)
+- 🐛 [Report Issues](https://github.com/olivasdigital/n8n-nodes-rdstation-marketing/issues)
+- 💬 [Discussions](https://github.com/olivasdigital/n8n-nodes-rdstation-marketing/discussions)
 
 ## Changelog
 
-### v1.0.0
-- ✅ Autenticação OAuth2 com RD Station Marketing
-- ✅ Consultar contato
-- ✅ Criar contato
-- ✅ Atualizar contato
+### v1.0.3
+- Updated deprecated `requestWithAuthentication` to `httpRequestWithAuthentication`
+- Translated all UI strings, error messages, and descriptions from Portuguese to English
+
+### v1.0.2
+- ✅ Register standard conversion event
+- ✅ List contacts from a segmentation
+- Improved API error message capture
 
 ### v1.0.1
 - Build fix
 
-### v1.0.2
-- ✅ Registrar evento
-- ✅ Listar contatos de uma segmentação
-- Captura das mensagens de erro
+### v1.0.0
+- ✅ OAuth2 authentication with RD Station Marketing
+- ✅ Get contact
+- ✅ Create contact
+- ✅ Update contact
